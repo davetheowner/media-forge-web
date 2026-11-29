@@ -3,7 +3,8 @@ import { Hero } from '@/components/hero'
 import { ShowcaseCarousel } from '@/components/showcase-carousel'
 import { Features } from '@/components/features'
 import { ModelHub } from '@/components/model-hub'
-import { UseCases } from '@/components/use-cases'
+// Real use cases block is hidden until videos are ready.
+// To re-enable: import { UseCases } from '@/components/use-cases' and add <UseCases /> after <ModelHub />.
 import { CommunitySection } from '@/components/community-section'
 import { Testimonials } from '@/components/testimonials'
 import { Pricing } from '@/components/pricing'
@@ -19,7 +20,6 @@ export default function Page() {
         <ShowcaseCarousel />
         <Features />
         <ModelHub />
-        <UseCases />
         <CommunitySection />
         <Testimonials />
         <Pricing />

@@ -41,11 +41,6 @@ const SLIDES: Slide[] = [
     desc: "Every account runs in its own isolated fingerprint — WebGL, Canvas, and AudioContext spoofed individually so profiles stay unlinkable.",
     clip: "anti-detect",
   },
-  {
-    title: "Smart Scheduling",
-    desc: "Queue content weeks ahead and stagger post times automatically so activity always looks organic.",
-    image: "/showcase/scheduling.png",
-  },
 ]
 
 const STILL_DURATION_MS = 5000

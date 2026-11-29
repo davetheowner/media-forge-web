@@ -8,12 +8,15 @@ const PLATFORMS = [
   "TikTok",
   "Instagram",
   "YouTube",
+  "Facebook",
   "TikTok",
   "Instagram",
   "YouTube",
+  "Facebook",
   "TikTok",
   "Instagram",
   "YouTube",
+  "Facebook",
 ]
 
 const PROFILES = [
