@@ -1,5 +1,7 @@
-import { ArrowRight, DownloadIcon, ShieldCheck, Globe, Wand2, Download, CalendarClock, Fingerprint, Video, Calendar, Upload, LayoutDashboard, Users } from "lucide-react"
+import { ArrowRight, Globe, Wand2, Download, CalendarClock, Fingerprint, Video, Calendar, Upload, LayoutDashboard, Users } from "lucide-react"
 import type { ComponentType } from "react"
+import { HeroGlobeLazy, HeroLiquidLazy } from "@/components/hero-visuals"
+import { HeroBadge } from "@/components/hero-badge"
 
 
 function TikTokIcon({ className }: { className?: string }) {
@@ -40,66 +42,59 @@ const ACCOUNTS: {
 
 export function Hero() {
   return (
-    <section id="top" className="relative overflow-hidden pt-32 pb-24 md:pt-44 md:pb-36">
-      {/* dotted brand field */}
-      <div
-        aria-hidden
-        className="bg-dot-field pointer-events-none absolute inset-0 [mask-image:radial-gradient(120%_80%_at_30%_0%,black,transparent_70%)] opacity-70"
-      />
+    <section id="top" className="relative isolate overflow-hidden bg-black pt-24 pb-20 md:pt-32 lg:flex lg:min-h-svh lg:items-center lg:pt-20 lg:pb-12">
+      {/* Background: the RedForge liquid film, in near-black tones */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+        <HeroLiquidLazy
+          className="mf-fade-in absolute inset-0"
+          background="#000000"
+          color1="#2e2f34"
+          color2="#55575e"
+          speed={28}
+          flow={120}
+          ripple={70}
+          hover={60}
+        />
+        {/* keep it dark behind the type, and melt into the page below */}
+        <div className="absolute inset-0 bg-[radial-gradient(90%_70%_at_25%_45%,rgba(0,0,0,0.8),rgba(0,0,0,0.45)_80%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-b from-transparent to-background" />
+      </div>
 
-      <div className="container relative mx-auto grid grid-cols-1 items-center gap-12 px-4 md:px-6 lg:grid-cols-[1fr_1.3fr] lg:gap-12">
-        <div className="max-w-xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-sm font-medium text-brand">
-            <ShieldCheck className="size-3.5" />
-            Built for Scale. Invisible to Platforms
-          </span>
+      <div className="container mx-auto grid w-full grid-cols-1 items-center px-4 md:px-6 lg:grid-cols-[1.25fr_1fr]">
+        {/* Globe: above the copy on phones (like Resend), on the right on desktop. Tilted on its axis. */}
+        <div className="relative mx-auto aspect-square w-[min(72vw,340px)] -rotate-[16deg] lg:order-2 lg:-mr-[4vw] lg:w-full lg:max-w-[600px]">
+          <HeroGlobeLazy className="mf-fade-in h-full w-full" />
+        </div>
 
-          <h1 className="mt-6 text-pretty text-5xl font-extrabold leading-[0.95] tracking-tight text-ink-emphasis md:text-7xl">
-            Post to every account, from one click
+        <div className="relative z-10 mx-auto mt-4 max-w-2xl text-center lg:order-1 lg:mx-0 lg:mt-0 lg:text-left">
+          <HeroBadge />
+
+          {/* Two lines on every screen: each line is kept whole and the size follows the viewport. */}
+          <h1 className="mt-7 text-[min(8.4vw,4.25rem)] font-extrabold leading-[1.02] tracking-tight text-ink-emphasis lg:text-[min(4.1vw,4.25rem)]">
+            <span className="block whitespace-nowrap">Post to every account,</span>
+            <span className="block whitespace-nowrap">from one click</span>
           </h1>
 
-          <p className="mt-6 max-w-md font-mono text-base leading-relaxed text-ink-secondary md:text-lg">
-            Media Forge uploads your content to hundreds of social accounts at once - each behind its own isolated
-            browser profile and proxy, so platforms never link them together.
+          <p className="mx-auto mt-6 max-w-md text-lg leading-relaxed text-ink-secondary lg:mx-0">
+            Upload once, publish everywhere. Every account runs in its own isolated browser and proxy.
           </p>
 
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-10 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center sm:gap-6 lg:justify-start">
             <a
               href="#pricing"
-              className="flex w-full whitespace-nowrap items-center justify-center gap-2 rounded-lg bg-ink-emphasis px-7 py-4 text-base font-semibold text-primary-foreground transition-colors hover:bg-ink-primary sm:w-fit"
+              className="flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/15 bg-white/[0.06] px-7 py-3.5 text-base font-semibold text-ink-emphasis shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-sm transition-colors hover:bg-white/[0.1]"
             >
               Get Media Forge
-              <DownloadIcon className="size-4" />
             </a>
             <a
               href="#how-it-works"
-              className="flex w-full whitespace-nowrap items-center justify-center gap-2 rounded-lg border border-border bg-surface px-7 py-4 text-base font-semibold text-ink-primary transition-colors hover:border-brand/40 hover:text-ink-emphasis sm:w-fit"
+              className="flex items-center justify-center gap-1.5 whitespace-nowrap px-2 py-3.5 text-base font-semibold text-ink-secondary transition-colors hover:text-ink-emphasis"
             >
               See how it works
               <ArrowRight className="size-4" />
             </a>
           </div>
-
-          {/* stats */}
-          <dl className="mt-10 grid max-w-md grid-cols-3 gap-4 border-t border-border pt-8 sm:mt-12 sm:gap-6">
-            <div>
-              <dt className="font-mono text-[10px] uppercase tracking-wider text-ink-muted sm:text-xs">
-                Videos posted
-              </dt>
-              <dd className="mt-1 text-xl font-bold text-ink-emphasis sm:text-2xl">50.000+</dd>
-            </div>
-            <div>
-              <dt className="font-mono text-[10px] uppercase tracking-wider text-ink-muted sm:text-xs">Set-up Time</dt>
-              <dd className="mt-1 text-xl font-bold text-ink-emphasis sm:text-2xl">5 min</dd>
-            </div>
-            <div>
-              <dt className="font-mono text-[10px] uppercase tracking-wider text-ink-muted sm:text-xs">Ban risk</dt>
-              <dd className="mt-1 text-xl font-bold text-ink-emphasis sm:text-2xl">~2%</dd>
-            </div>
-          </dl>
         </div>
-
-        <HeroPanel />
       </div>
     </section>
   )

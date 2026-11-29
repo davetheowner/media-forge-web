@@ -233,3 +233,14 @@ body[data-article-modal="open"] .forum-right-rail {
     transform: translateX(-50%);
   }
 }
+
+
+/* Hero canvases fade in once they have loaded */
+@keyframes mf-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.mf-fade-in { animation: mf-fade-in 1.6s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .mf-fade-in { animation: none; }
+}
