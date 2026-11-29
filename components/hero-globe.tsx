@@ -1,7 +1,7 @@
 /* eslint-disable */
 // Globe Study 2 — Originkit. Adapted for the Media Forge hero:
 // - transparent, sized by its parent (no fixed min size)
-// - wheel zoom off (it hijacked page scroll), drag-to-spin and click pins kept
+// - purely decorative: no pointer input (drag, wheel, pins and cursor light removed)
 // - stops drawing when off-screen or the tab is hidden
 "use client"
 
@@ -24,7 +24,6 @@ export function HeroGlobe({
   drift = 2.1,
   density = 1.36,
   glyphSize = 0.7,
-  pinsMax = 6,
 }: {
   className?: string
   /** RGB of the type and dots */
@@ -32,7 +31,6 @@ export function HeroGlobe({
   drift?: number
   density?: number
   glyphSize?: number
-  pinsMax?: number
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
@@ -79,34 +77,15 @@ export function HeroGlobe({
     const rgb = ink.join(",")
     const tone = (a: number) => "rgba(" + rgb + "," + clampN(a, 0, 1).toFixed(3) + ")"
 
-    // ---- pointer ----
-    const ptr = { on: 0, x: -1e9, y: -1e9, dragging: 0, dx: 0, dy: 0, moved: 0, click: 0 }
-    const pins: { lat: number; lon: number; t: number }[] = []
-    const view = { cx: 0, cy: 0, R: 1, cs: 1, sn: 0, ct: 1, st: 0 }
-
-    const unproject = (px: number, py: number) => {
-      const x1 = (px - view.cx) / view.R
-      const y2 = (view.cy - py) / view.R
-      const q = 1 - x1 * x1 - y2 * y2
-      if (q <= 0.002) return null
-      const z2 = Math.sqrt(q)
-      const y0 = y2 * view.ct + z2 * view.st
-      const z1 = -y2 * view.st + z2 * view.ct
-      const x0 = x1 * view.cs + z1 * view.sn
-      const z0 = -x1 * view.sn + z1 * view.cs
-      return { lat: Math.asin(clampN(y0, -1, 1)), lon: Math.atan2(z0, x0) }
-    }
-
     let raf = 0
     let running = false
     let onScreen = true
     let last = performance.now()
     let clock = 0
     let spin = 2.1
-    let vel = 0.16
-    let tilt = -0.36
-    let vtilt = 0
-    let seenClick = 0
+    // fixed view from slightly below the equator; the CSS rotation adds the axial lean
+    const ct = Math.cos(-0.36)
+    const st = Math.sin(-0.36)
     const sea: number[] = []
     const soil: number[] = []
     const land8: number[][] = []
@@ -133,52 +112,14 @@ export function HeroGlobe({
       ctx.clearRect(0, 0, cw, ch)
 
       const u = Math.min(cw, ch)
-      const hv = ptr.on ? 1 : 0
       const cx = cw / 2
       const cy = ch / 2
       const R = u * 0.44
       const fs = u * 0.0275 * glyphSize * 1.4
 
-      if (ptr.dragging) {
-        const dspin = (ptr.dx * u) / R
-        const dtilt = (-ptr.dy * u) / R
-        ptr.dx = 0
-        ptr.dy = 0
-        spin += dspin
-        tilt = clampN(tilt + dtilt, -1.15, 1.15)
-        const k = Math.min(1, dt / 0.07)
-        const inv = 1 / Math.max(dt, 1 / 240)
-        vel += (clampN(dspin * inv, -9, 9) - vel) * k
-        vtilt += (clampN(dtilt * inv, -9, 9) - vtilt) * k
-      } else {
-        const idle = 0.16 * drift * (hv > 0 ? 0.28 : 1)
-        vel += (idle - vel) * Math.min(1, (dt * speed) / 0.9)
-        vtilt *= Math.exp(-dt * speed * 6.6)
-        tilt = clampN(tilt + vtilt * dt * speed, -1.15, 1.15)
-        tilt += (-0.36 - tilt) * Math.min(1, (dt * speed) / 4)
-        spin += vel * dt * speed
-      }
-
-      if (ptr.click !== seenClick) {
-        seenClick = ptr.click
-        const g = unproject(ptr.x, ptr.y)
-        if (g && pinsMax > 0) {
-          pins.push({ lat: g.lat, lon: g.lon, t: clock })
-          while (pins.length > pinsMax) pins.shift()
-        }
-      }
-
+      spin += 0.16 * drift * dt * speed
       const cs = Math.cos(spin)
       const sn = Math.sin(spin)
-      const ct = Math.cos(tilt)
-      const st = Math.sin(tilt)
-      Object.assign(view, { cx, cy, R, cs, sn, ct, st })
-
-      // a soft pool of light under the cursor
-      const lx = hv && !ptr.dragging ? ptr.x : -1e9
-      const ly = hv && !ptr.dragging ? ptr.y : -1e9
-      const lr = u * 0.2
-      const lr2 = lr * lr
 
       ctx.textAlign = "center"
       ctx.textBaseline = "middle"
@@ -200,16 +141,12 @@ export function HeroGlobe({
 
         const px = cx + x1 * R
         const py = cy - y2 * R
-        const ddx = px - lx
-        const ddy = py - ly
-        const d2 = ddx * ddx + ddy * ddy
-        const glow = d2 < lr2 ? 1 - Math.sqrt(d2) / lr : 0
         if (!nd.land) {
-          sea.push(px, py, Math.min(0.999, z2 + glow * 0.55))
+          sea.push(px, py, Math.min(0.999, z2))
           continue
         }
         if (!nd.c) {
-          soil.push(px, py, Math.min(0.999, z2 + glow * 0.55))
+          soil.push(px, py, Math.min(0.999, z2))
           continue
         }
         const tx0 = -Math.sin(nd.lon)
@@ -217,7 +154,7 @@ export function HeroGlobe({
         const tx1 = tx0 * cs - tz0 * sn
         const tz1 = tx0 * sn + tz0 * cs
         const ang = Math.round(Math.atan2(tz1 * st, tx1) / QA) * QA
-        const b = Math.min(7, Math.max(0, (Math.min(0.999, z2 + glow * 0.6) * 7.99) | 0))
+        const b = Math.min(7, Math.max(0, (Math.min(0.999, z2) * 7.99) | 0))
         ;(land8[b] || (land8[b] = [])).push(px, py, ang, i)
       }
 
@@ -257,41 +194,6 @@ export function HeroGlobe({
         }
       }
 
-      // pins ride the surface they were dropped on
-      for (const pn of pins) {
-        const pcl = Math.cos(pn.lat)
-        const ax = pcl * Math.cos(pn.lon)
-        const ay = Math.sin(pn.lat)
-        const az = pcl * Math.sin(pn.lon)
-        const bx1 = ax * cs - az * sn
-        const bz1 = ax * sn + az * cs
-        const by2 = ay * ct - bz1 * st
-        const bz2 = ay * st + bz1 * ct
-        if (bz2 <= 0.02) continue
-        const ppx = cx + bx1 * R
-        const ppy = cy - by2 * R
-        const age = clock - pn.t
-        const pop = Math.min(1, age / 0.22)
-        const rr2 = u * 0.016 * (0.4 + 0.6 * pop) * (0.55 + 0.45 * bz2)
-        ctx.beginPath()
-        ctx.arc(ppx, ppy, rr2, 0, Math.PI * 2)
-        ctx.strokeStyle = tone(0.3 + 0.55 * bz2)
-        ctx.lineWidth = Math.max(0.7, u * 0.0022)
-        ctx.stroke()
-        ctx.beginPath()
-        ctx.arc(ppx, ppy, Math.max(0.7, rr2 * 0.22), 0, Math.PI * 2)
-        ctx.fillStyle = tone(0.45 + 0.55 * bz2)
-        ctx.fill()
-        if (age < 0.9) {
-          const w2 = 1 - age / 0.9
-          ctx.beginPath()
-          ctx.arc(ppx, ppy, rr2 + (1 - w2) * u * 0.05, 0, Math.PI * 2)
-          ctx.strokeStyle = tone(0.55 * w2 * w2)
-          ctx.lineWidth = Math.max(0.6, u * 0.0016)
-          ctx.stroke()
-        }
-      }
-
       raf = requestAnimationFrame(render)
     }
 
@@ -301,67 +203,6 @@ export function HeroGlobe({
       last = performance.now()
       raf = requestAnimationFrame(render)
     }
-
-    // ---- input ----
-    let lastX = 0
-    let lastY = 0
-    let rot = 0 // CSS rotation of the canvas, refreshed when the pointer arrives
-    const localPoint = (e: PointerEvent) => {
-      const r = canvas.getBoundingClientRect()
-      if (r.width <= 0 || r.height <= 0) return null
-      // undo the CSS rotation of the wrapper: work in the canvas' own frame
-      const ox = e.clientX - (r.left + r.width / 2)
-      const oy = e.clientY - (r.top + r.height / 2)
-      const a = -rot
-      const rx = ox * Math.cos(a) - oy * Math.sin(a)
-      const ry = ox * Math.sin(a) + oy * Math.cos(a)
-      return { x: rx + canvas.clientWidth / 2, y: ry + canvas.clientHeight / 2 }
-    }
-    const onEnter = (e: PointerEvent) => {
-      rot = rotationOf(canvas)
-      track(e)
-    }
-    const track = (e: PointerEvent) => {
-      const p = localPoint(e)
-      if (!p) return
-      ptr.on = 1
-      if (ptr.dragging) {
-        const u = Math.min(canvas.clientWidth, canvas.clientHeight) || 1
-        ptr.dx += (p.x - lastX) / u
-        ptr.dy += (p.y - lastY) / u
-        ptr.moved = 1
-      }
-      ptr.x = p.x
-      ptr.y = p.y
-      lastX = p.x
-      lastY = p.y
-    }
-    const onDown = (e: PointerEvent) => {
-      rot = rotationOf(canvas)
-      const p = localPoint(e)
-      if (!p) return
-      ptr.dragging = 1
-      ptr.moved = 0
-      ptr.x = lastX = p.x
-      ptr.y = lastY = p.y
-      try {
-        canvas.setPointerCapture(e.pointerId)
-      } catch {}
-    }
-    const onUp = () => {
-      if (ptr.dragging && !ptr.moved) ptr.click++
-      ptr.dragging = 0
-    }
-    const onLeave = () => {
-      if (!ptr.dragging) ptr.on = 0
-    }
-
-    canvas.addEventListener("pointermove", track)
-    canvas.addEventListener("pointerenter", onEnter)
-    canvas.addEventListener("pointerleave", onLeave)
-    canvas.addEventListener("pointerdown", onDown)
-    window.addEventListener("pointerup", onUp)
-    window.addEventListener("pointercancel", onUp)
 
     const io = new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting
@@ -377,39 +218,15 @@ export function HeroGlobe({
       cancelAnimationFrame(raf)
       io.disconnect()
       document.removeEventListener("visibilitychange", onVis)
-      canvas.removeEventListener("pointermove", track)
-      canvas.removeEventListener("pointerenter", onEnter)
-      canvas.removeEventListener("pointerleave", onLeave)
-      canvas.removeEventListener("pointerdown", onDown)
-      window.removeEventListener("pointerup", onUp)
-      window.removeEventListener("pointercancel", onUp)
     }
-  }, [ink, drift, density, glyphSize, pinsMax])
+  }, [ink, drift, density, glyphSize])
 
   return (
     <canvas
       ref={canvasRef}
       aria-hidden
       className={className}
-      style={{ display: "block", touchAction: "pan-y", userSelect: "none", WebkitUserSelect: "none" }}
+      style={{ display: "block", pointerEvents: "none" }}
     />
   )
-}
-
-// Rotation (radians) applied by CSS transforms on the element's ancestors.
-function rotationOf(el: Element): number {
-  let a = 0
-  let node: Element | null = el
-  while (node && node !== document.body) {
-    const t = getComputedStyle(node).transform
-    if (t && t !== "none") {
-      const m = t.match(/matrix\(([^)]+)\)/)
-      if (m) {
-        const [ma, mb] = m[1].split(",").map(Number)
-        a += Math.atan2(mb, ma)
-      }
-    }
-    node = node.parentElement
-  }
-  return a
 }

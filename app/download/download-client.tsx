@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { BorderBeam } from "border-beam"
 import Link from "next/link"
 import { Download, ShieldCheck, FileText, CheckCircle2, ArrowLeft } from "lucide-react"
 import { BrandMark } from "@/components/brand-logo"
@@ -79,15 +80,17 @@ export function DownloadClient({ userName }: { userName: string }) {
               </label>
             </div>
 
-            {/* Download button */}
+            {/* Download button: glows once both checkboxes unlock it (border-beam, libraries.dev) */}
+            <BorderBeam size="pulse-inner" colorVariant="sunset" theme="dark" active={canDownload} className="mt-6">
             <button
               onClick={handleDownload}
               disabled={!canDownload}
-              className="mt-6 flex w-full items-center justify-center gap-2.5 rounded-xl bg-brand px-6 py-4 text-base font-bold text-background transition-opacity disabled:cursor-not-allowed disabled:opacity-40 enabled:hover:opacity-90"
+              className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-brand px-6 py-4 text-base font-bold text-background transition-opacity disabled:cursor-not-allowed disabled:opacity-40 enabled:hover:opacity-90"
             >
               <Download className="size-5" />
               Download Media Forge
             </button>
+            </BorderBeam>
 
             <p className="mt-4 text-center font-mono text-xs text-ink-muted">
               Windows · macOS · Linux &nbsp;·&nbsp; ~120 MB

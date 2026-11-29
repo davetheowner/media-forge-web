@@ -52,8 +52,8 @@ export function Hero() {
           color2="#55575e"
           speed={28}
           flow={120}
-          ripple={70}
-          hover={60}
+          ripple={0}
+          hover={0}
         />
         {/* keep it dark behind the type, and melt into the page below */}
         <div className="absolute inset-0 bg-[radial-gradient(90%_70%_at_25%_45%,rgba(0,0,0,0.8),rgba(0,0,0,0.45)_80%)]" />

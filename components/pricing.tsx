@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { BorderBeam } from "border-beam"
 import { Check, Loader2 } from "lucide-react"
 import { PLANS } from "@/lib/plans"
 import { cn } from "@/lib/utils"
@@ -56,13 +57,14 @@ export function Pricing() {
         )}
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {PLANS.map((plan) => (
+          {PLANS.map((plan) => {
+            const card = (
             <div
               key={plan.id}
               className={cn(
-                "flex flex-col rounded-2xl border bg-surface-raised p-8 transition-colors",
+                "flex h-full flex-col rounded-2xl border bg-surface-raised p-8 transition-colors",
                 plan.featured
-                  ? "border-brand/50 ring-1 ring-brand/30 md:-translate-y-3 md:shadow-2xl md:shadow-black/40"
+                  ? "border-brand/50 ring-1 ring-brand/30 md:shadow-2xl md:shadow-black/40"
                   : "border-line",
               )}
             >
@@ -110,7 +112,16 @@ export function Pricing() {
                 ))}
               </ul>
             </div>
-          ))}
+            )
+            // Featured plan: a warm halo that breathes around the card (border-beam, libraries.dev).
+            return plan.featured ? (
+              <BorderBeam key={plan.id} size="pulse-outside" colorVariant="sunset" theme="dark" className="md:-translate-y-3">
+                {card}
+              </BorderBeam>
+            ) : (
+              card
+            )
+          })}
         </div>
 
         <p className="mt-10 text-center font-mono text-xs text-ink-muted">
