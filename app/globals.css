@@ -1,0 +1,235 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-heading: var(--font-display);
+  --font-sans: var(--font-display), 'Geist Fallback';
+  --font-display: var(--font-display), 'Geist Fallback';
+  --font-mono: var(--font-mono), 'Geist Mono Fallback';
+
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-ink-emphasis: var(--ink-emphasis);
+  --color-ink-primary: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Core surfaces */
+  --background: oklch(0.16 0.005 285);
+  --foreground: oklch(0.97 0 0);
+  --surface: oklch(0.2 0.006 285);
+  --surface-raised: oklch(0.24 0.007 285);
+
+  /* Ink scale */
+  --ink-emphasis: oklch(0.99 0 0);
+  --ink-primary: oklch(0.92 0 0);
+  --ink-secondary: oklch(0.72 0 0);
+  --ink-muted: oklch(0.58 0 0);
+
+  /* Brand red */
+  --brand: oklch(0.58 0.22 27);
+  --brand-foreground: oklch(0.99 0 0);
+
+  --card: oklch(0.2 0.006 285);
+  --card-foreground: oklch(0.97 0 0);
+  --popover: oklch(0.2 0.006 285);
+  --popover-foreground: oklch(0.97 0 0);
+  --primary: oklch(0.99 0 0);
+  --primary-foreground: oklch(0.16 0.005 285);
+  --secondary: oklch(0.26 0.006 285);
+  --secondary-foreground: oklch(0.97 0 0);
+  --muted: oklch(0.26 0.006 285);
+  --muted-foreground: oklch(0.68 0 0);
+  --accent: oklch(0.26 0.006 285);
+  --accent-foreground: oklch(0.97 0 0);
+  --destructive: oklch(0.58 0.22 27);
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 12%);
+  --ring: oklch(0.58 0.22 27);
+  --chart-1: oklch(0.58 0.22 27);
+  --chart-2: oklch(0.65 0.18 30);
+  --chart-3: oklch(0.7 0.12 40);
+  --chart-4: oklch(0.5 0 0);
+  --chart-5: oklch(0.7 0 0);
+  --radius: 0.75rem;
+  --sidebar: oklch(0.2 0.006 285);
+  --sidebar-foreground: oklch(0.97 0 0);
+  --sidebar-primary: oklch(0.58 0.22 27);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.26 0.006 285);
+  --sidebar-accent-foreground: oklch(0.97 0 0);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: oklch(0.58 0.22 27);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+@layer utilities {
+  /* dotted background field used behind the hero */
+  .bg-dot-field {
+    background-image: radial-gradient(
+      oklch(0.58 0.22 27 / 0.28) 1px,
+      transparent 1px
+    );
+    background-size: 26px 26px;
+  }
+
+  /* faint engineering grid used behind feature blocks */
+  .bg-grid-field {
+    background-image: linear-gradient(
+        to right,
+        oklch(1 0 0 / 0.04) 1px,
+        transparent 1px
+      ),
+      linear-gradient(to bottom, oklch(1 0 0 / 0.04) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* ── Hide right rail when article modal is open ───────────────────────────── */
+body[data-article-modal="open"] .forum-right-rail {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ── RichEditor preview output ────────────────────────────────────────────── */
+.preview-output p        { margin: 0 0 0.75em; }
+.preview-output h1       { font-size: 1.5em; font-weight: 700; margin: 0.75em 0 0.4em; }
+.preview-output h2       { font-size: 1.25em; font-weight: 700; margin: 0.75em 0 0.4em; }
+.preview-output h3       { font-size: 1.1em; font-weight: 600; margin: 0.75em 0 0.4em; }
+.preview-output strong   { font-weight: 700; color: oklch(0.99 0 0); }
+.preview-output em       { font-style: italic; }
+.preview-output del      { text-decoration: line-through; opacity: 0.6; }
+.preview-output a        { color: oklch(0.58 0.22 27); text-decoration: underline; }
+.preview-output blockquote {
+  border-left: 3px solid oklch(0.58 0.22 27 / 0.5);
+  padding: 0.25em 0.75em;
+  color: oklch(0.72 0 0);
+  margin: 0.5em 0;
+}
+.preview-output .inline-code {
+  background: oklch(0.24 0.007 285);
+  border: 1px solid oklch(1 0 0 / 9%);
+  border-radius: 0.3em;
+  padding: 0.1em 0.35em;
+  font-size: 0.875em;
+}
+.preview-output .code-block {
+  background: oklch(0.18 0.005 285);
+  border: 1px solid oklch(1 0 0 / 9%);
+  border-radius: 0.6em;
+  padding: 0.75em 1em;
+  overflow-x: auto;
+  margin: 0.75em 0;
+}
+.preview-output .code-block code { font-size: 0.875em; color: oklch(0.85 0 0); }
+.preview-output li { list-style: disc; margin-left: 1.25em; }
+.preview-output details.spoiler {
+  background: oklch(0.24 0.007 285);
+  border: 1px solid oklch(1 0 0 / 9%);
+  border-radius: 0.5em;
+  padding: 0.5em 0.75em;
+  margin: 0.5em 0;
+}
+.preview-output details.spoiler summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: oklch(0.58 0.22 27);
+  user-select: none;
+}
+.preview-output .preview-img {
+  max-width: 100%;
+  border-radius: 0.5em;
+  margin: 0.5em 0;
+}
+
+@keyframes mf-pulse-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.8;
+  }
+  70% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes mf-dash {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+
+@keyframes mf-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
