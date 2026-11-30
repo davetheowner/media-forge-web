@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
-import { INSTALLER_KEY, downloadsEnabled, signDownloadUrl } from "@/lib/downloads"
+import { downloadsEnabled, getInstallerKey, signDownloadUrl } from "@/lib/downloads"
 
 /**
  * POST /api/download
@@ -14,14 +14,15 @@ export async function POST() {
     return NextResponse.json({ ok: false, error: "Please sign in to download." }, { status: 401 })
   }
 
-  if (!downloadsEnabled) {
+  const installerKey = downloadsEnabled ? await getInstallerKey() : ""
+  if (!installerKey) {
     return NextResponse.json(
       { ok: false, error: "Download is temporarily unavailable. Please try again later." },
       { status: 503 },
     )
   }
 
-  const url = signDownloadUrl(INSTALLER_KEY, 300)
-  console.info("[download] installer link issued", { userId: session.user.id })
+  const url = signDownloadUrl(installerKey, 300)
+  console.info("[download] installer link issued", { userId: session.user.id, installerKey })
   return NextResponse.json({ ok: true, url })
 }
