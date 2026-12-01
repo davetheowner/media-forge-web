@@ -55,6 +55,35 @@ export async function mfRevokeSessions(userId: string): Promise<{ ok: boolean; e
 }
 
 /**
+ * Issues a desktop app session for an account signed in on the site
+ * (Google sign-in from the desktop app goes through the site).
+ * The account moves to `hwid`; its previous device is signed out.
+ */
+export async function mfIssueDesktopSession(
+  userId: string,
+  hwid: string,
+): Promise<{ ok: boolean; token?: string; login?: string; error?: string }> {
+  if (!mfEnabled) return { ok: false, error: "MF server not configured" }
+  try {
+    const res = await fetch(`${MF_SERVER}/admin/desktop-session`, {
+      method: "POST",
+      headers: adminHeaders(),
+      body: JSON.stringify({ user_id: userId, hwid }),
+      signal: AbortSignal.timeout(8000),
+    })
+    const data = (await res.json()) as { ok: boolean; token?: string; user?: { login?: string }; error?: string }
+    if (!data.ok || !data.token) {
+      console.log("[mf] desktop-session failed:", data.error ?? res.status)
+      return { ok: false, error: data.error ?? "Could not sign in to the app." }
+    }
+    return { ok: true, token: data.token, login: data.user?.login }
+  } catch (err) {
+    console.log("[mf] desktop-session error:", err instanceof Error ? err.message : String(err))
+    return { ok: false, error: "Server unavailable" }
+  }
+}
+
+/**
  * Activates a subscription on the Media Forge server.
  * Called from the billing webhook when a checkout completes.
  */
