@@ -20,6 +20,7 @@ export default async function AdminDashboardPage() {
       hasSubscription: userTable.hasSubscription,
       subscriptionPlan: userTable.subscriptionPlan,
       stripeCustomerId: userTable.stripeCustomerId,
+      polarCustomerId: userTable.polarCustomerId,
       createdAt: userTable.createdAt,
       lastActiveAt: userTable.lastActiveAt,
     })
@@ -29,8 +30,8 @@ export default async function AdminDashboardPage() {
   const totalUsers = rows.length
   const activeSubscriptions = rows.filter((r) => r.hasSubscription).length
   const estimatedIncome = activeSubscriptions * PRICE_PER_SUB
-  // Refund proxy: users who previously paid (have a Stripe customer) but no longer hold an active subscription.
-  const refunds = rows.filter((r) => !r.hasSubscription && r.stripeCustomerId).length
+  // Refund proxy: users who previously paid (have a billing customer) but no longer hold an active subscription.
+  const refunds = rows.filter((r) => !r.hasSubscription && (r.stripeCustomerId || r.polarCustomerId)).length
 
   const users: AdminUserRow[] = rows.map((r) => ({
     id: r.id,

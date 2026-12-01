@@ -22,7 +22,7 @@ export function CancelSubscription({ planName, cancelsOn }: Props) {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch("/api/stripe/cancel", {
+      const res = await fetch("/api/billing/cancel", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ resume: true }),
@@ -44,7 +44,7 @@ export function CancelSubscription({ planName, cancelsOn }: Props) {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch("/api/stripe/cancel", { method: "POST" })
+      const res = await fetch("/api/billing/cancel", { method: "POST" })
       const data = await res.json()
       if (!res.ok) {
         setError(data.error ?? "Something went wrong.")

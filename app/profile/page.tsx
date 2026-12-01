@@ -10,7 +10,8 @@ import { getPlan } from "@/lib/plans"
 import { SignOutButton } from "@/components/sign-out-button"
 import { ProfileEditForm } from "@/components/profile-edit-form"
 import { CancelSubscription } from "@/components/cancel-subscription"
-import { stripe } from "@/lib/stripe"
+import { ManageBilling } from "@/components/manage-billing"
+import { polar } from "@/lib/polar"
 
 function initials(name: string) {
   return name
@@ -53,13 +54,16 @@ await db.update(userTable).set({ lastActiveAt: new Date() }).where(eq(userTable.
     hasSubscription: false,
   }
 
-  // A Stripe subscription set to cancel shows its end date and a Resume button.
+  // A subscription set to cancel shows its end date and a Resume button.
   let cancelsOn: string | null = null
-  if (stripe && dbUser?.stripeSubscriptionId) {
-    const sub = await stripe.subscriptions.retrieve(dbUser.stripeSubscriptionId).catch(() => null)
-    const end = sub?.items?.data?.[0]?.current_period_end
-    if (sub?.cancel_at_period_end && end) {
-      cancelsOn = new Date(end * 1000).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+  if (polar && dbUser?.polarSubscriptionId) {
+    const sub = await polar.subscriptions.get(dbUser.polarSubscriptionId).catch(() => null)
+    if (sub?.cancel_at_period_end && sub.current_period_end) {
+      cancelsOn = new Date(sub.current_period_end).toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      })
     }
   }
 
@@ -158,9 +162,13 @@ await db.update(userTable).set({ lastActiveAt: new Date() }).where(eq(userTable.
         </Link>
       )}
     </p>
-    {u.hasSubscription && dbUser?.stripeSubscriptionId && (
-      <CancelSubscription planName={planName} cancelsOn={cancelsOn} />
+    {u.hasSubscription && dbUser?.polarSubscriptionId && (
+      <div className="flex flex-col items-end gap-2">
+        <CancelSubscription planName={planName} cancelsOn={cancelsOn} />
+        <ManageBilling />
+      </div>
     )}
+    {!u.hasSubscription && dbUser?.polarCustomerId && <ManageBilling />}
   </div>
 </div>
           <div className="rounded-xl border border-line bg-surface p-5">

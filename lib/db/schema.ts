@@ -17,6 +17,8 @@ export const user = pgTable("user", {
   hasSubscription: boolean("hasSubscription").notNull().default(false),
   stripeCustomerId: text("stripeCustomerId"),
   stripeSubscriptionId: text("stripeSubscriptionId"),
+  polarCustomerId: text("polarCustomerId"),
+  polarSubscriptionId: text("polarSubscriptionId"),
   planExpiresAt: timestamp("planExpiresAt"),
   lastActiveAt: timestamp("lastActiveAt"),
   createdAt: timestamp("createdAt")

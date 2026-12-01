@@ -104,7 +104,7 @@ export default function RefundPolicyPage() {
             <p>Include the following in your message:</p>
             <ul>
               <li>The email address associated with your Media Forge account</li>
-              <li>Your purchase date or Stripe invoice / receipt number</li>
+              <li>Your purchase date or Polar order / receipt number</li>
               <li>A brief description of why you are requesting a refund</li>
             </ul>
             <p>

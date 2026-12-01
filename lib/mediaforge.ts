@@ -56,7 +56,7 @@ export async function mfRevokeSessions(userId: string): Promise<{ ok: boolean; e
 
 /**
  * Activates a subscription on the Media Forge server.
- * Called from the Stripe webhook when a checkout completes.
+ * Called from the billing webhook when a checkout completes.
  */
 export async function mfActivateSubscription(params: {
   username: string
@@ -88,7 +88,7 @@ export async function mfActivateSubscription(params: {
 
 /**
  * Deactivates a subscription on the Media Forge server.
- * Called from the Stripe webhook when a subscription is cancelled.
+ * Called from the billing webhook when a subscription is cancelled.
  */
 export async function mfDeactivateSubscription(username: string): Promise<MfDeactivateResult> {
   if (!mfEnabled) {

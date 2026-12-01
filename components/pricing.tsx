@@ -14,7 +14,7 @@ export function Pricing() {
     setError(null)
     setLoadingId(planId)
     try {
-      const res = await fetch("/api/stripe/checkout", {
+      const res = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ planId }),
@@ -125,7 +125,7 @@ export function Pricing() {
         </div>
 
         <p className="mt-10 text-center font-mono text-xs text-ink-muted">
-          Secure checkout by Stripe. 7-day money-back guarantee on all plans.
+          Secure checkout by Polar. 7-day money-back guarantee on all plans.
         </p>
       </div>
     </section>

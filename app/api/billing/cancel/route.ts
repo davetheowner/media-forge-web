@@ -1,21 +1,21 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { headers } from "next/headers"
+import { eq } from "drizzle-orm"
 import { auth } from "@/lib/auth"
-import { stripe } from "@/lib/stripe"
+import { polar } from "@/lib/polar"
 import { db } from "@/lib/db"
 import { user as userTable } from "@/lib/db/schema"
-import { eq } from "drizzle-orm"
 import { syncSubscription } from "@/lib/billing"
 
 /**
- * POST /api/stripe/cancel           cancel at the end of the paid period
- * POST /api/stripe/cancel {resume}  undo that before the period ends
+ * POST /api/billing/cancel           cancel at the end of the paid period
+ * POST /api/billing/cancel {resume}  undo that before the period ends
  *
- * Access is not switched off here: the user keeps what they paid for, and
- * customer.subscription.deleted ends it when the period is over.
+ * Access is not switched off here: the user keeps what they paid for, and the
+ * subscription.canceled/revoked webhook ends it when the period is over.
  */
 export async function POST(req: NextRequest) {
-  if (!stripe) {
+  if (!polar) {
     return NextResponse.json({ error: "Payments are not configured." }, { status: 503 })
   }
 
@@ -28,24 +28,21 @@ export async function POST(req: NextRequest) {
   const resume = body.resume === true
 
   const [dbUser] = await db
-    .select({ stripeSubscriptionId: userTable.stripeSubscriptionId })
+    .select({ polarSubscriptionId: userTable.polarSubscriptionId })
     .from(userTable)
     .where(eq(userTable.id, session.user.id))
     .limit(1)
 
-  if (!dbUser?.stripeSubscriptionId) {
+  if (!dbUser?.polarSubscriptionId) {
     return NextResponse.json({ error: "No active subscription found." }, { status: 400 })
   }
 
   try {
-    const sub = await stripe.subscriptions.update(dbUser.stripeSubscriptionId, {
-      cancel_at_period_end: !resume,
-    })
+    const sub = await polar.subscriptions.update(dbUser.polarSubscriptionId, { cancel_at_period_end: !resume })
     await syncSubscription(sub.id)
-    const end = sub.items?.data?.[0]?.current_period_end
-    return NextResponse.json({ ok: true, cancelAtPeriodEnd: sub.cancel_at_period_end, periodEnd: end ?? null })
+    return NextResponse.json({ ok: true, cancelAtPeriodEnd: sub.cancel_at_period_end, periodEnd: sub.current_period_end })
   } catch (err) {
-    console.error("[cancel] Stripe error:", err instanceof Error ? err.message : String(err))
+    console.error("[cancel] Polar error:", err instanceof Error ? err.message : String(err))
     return NextResponse.json({ error: "Could not update the subscription." }, { status: 500 })
   }
 }
