@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 }
 
 const LAST_UPDATED = "July 30, 2026"
-const CONTACT_EMAIL = "support@mediaforge.app"
+const CONTACT_EMAIL = "support@redforgeagency.com"
 
 export default function RefundPolicyPage() {
   return (

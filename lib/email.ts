@@ -17,7 +17,7 @@ function createTransport() {
   })
 }
 
-const FROM = `Media Forge <${gmailUser ?? "noreply@mediaforge.com"}>`
+const FROM = `Media Forge <${gmailUser ?? "contact@redforgeagency.com"}>`
 
 /**
  * Better Auth builds callback URLs using its internal baseURL (which in preview

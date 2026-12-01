@@ -155,7 +155,7 @@ export default function PrivacyPage() {
       <section>
         <h2>13. Contact us</h2>
         <p>
-          Questions about this Privacy Policy or your data? Reach us at support@mediaforge.com.
+          Questions about this Privacy Policy or your data? Reach us at <a href="mailto:contact@redforgeagency.com">contact@redforgeagency.com</a>.
         </p>
       </section>
     </LegalPage>

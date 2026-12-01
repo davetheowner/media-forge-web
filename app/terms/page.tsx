@@ -222,7 +222,7 @@ export default function TermsPage() {
 
       <section>
         <h2>17. Contact</h2>
-        <p>Questions about these Terms? Reach us at support@mediaforge.com.</p>
+        <p>Questions about these Terms? Reach us at <a href="mailto:contact@redforgeagency.com">contact@redforgeagency.com</a>.</p>
       </section>
     </LegalPage>
   )
