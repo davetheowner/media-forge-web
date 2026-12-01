@@ -7,14 +7,38 @@ import { Button } from "@/components/ui/button"
 
 interface Props {
   planName: string
+  /** Set when the subscription is already cancelling: shows the end date and Resume. */
+  cancelsOn?: string | null
 }
 
-export function CancelSubscription({ planName }: Props) {
+export function CancelSubscription({ planName, cancelsOn }: Props) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
   const router = useRouter()
+
+  async function handleResume() {
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await fetch("/api/stripe/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resume: true }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        setError(data.error ?? "Something went wrong.")
+        return
+      }
+      router.refresh()
+    } catch {
+      setError("Network error. Please try again.")
+    } finally {
+      setLoading(false)
+    }
+  }
 
   async function handleCancel() {
     setLoading(true)
@@ -36,6 +60,27 @@ export function CancelSubscription({ planName }: Props) {
     } finally {
       setLoading(false)
     }
+  }
+
+  if (cancelsOn) {
+    return (
+      <div className="flex flex-col items-end gap-1 text-right">
+        <span className="font-mono text-xs text-ink-secondary">Cancels on {cancelsOn}</span>
+        <button
+          type="button"
+          onClick={handleResume}
+          disabled={loading}
+          className="font-mono text-xs text-brand underline underline-offset-2 transition-colors hover:text-brand/80 disabled:opacity-50"
+        >
+          {loading ? "Resuming..." : "Resume subscription"}
+        </button>
+        {error && (
+          <span role="alert" className="font-mono text-xs text-brand">
+            {error}
+          </span>
+        )}
+      </div>
+    )
   }
 
   return (

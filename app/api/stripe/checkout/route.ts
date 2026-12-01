@@ -28,10 +28,26 @@ export async function POST(req: NextRequest) {
   try {
     // Reuse an existing Stripe customer or create one for this user.
     const [dbUser] = await db
-      .select({ stripeCustomerId: userTable.stripeCustomerId })
+      .select({ stripeCustomerId: userTable.stripeCustomerId, stripeSubscriptionId: userTable.stripeSubscriptionId })
       .from(userTable)
       .where(eq(userTable.id, session.user.id))
       .limit(1)
+
+    // One subscription per account: a second checkout would bill the user twice.
+    if (dbUser?.stripeSubscriptionId) {
+      const existing = await stripe.subscriptions.retrieve(dbUser.stripeSubscriptionId).catch(() => null)
+      if (existing && ["active", "trialing", "past_due", "incomplete"].includes(existing.status)) {
+        return NextResponse.json(
+          {
+            error: existing.cancel_at_period_end
+              ? "Your subscription is set to cancel. Resume it from your profile instead of subscribing again."
+              : "You already have an active subscription.",
+          },
+          { status: 409 },
+        )
+      }
+    }
+
     let customerId = dbUser?.stripeCustomerId ?? undefined
     if (!customerId) {
       const customer = await stripe.customers.create({

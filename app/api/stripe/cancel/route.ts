@@ -5,8 +5,15 @@ import { stripe } from "@/lib/stripe"
 import { db } from "@/lib/db"
 import { user as userTable } from "@/lib/db/schema"
 import { eq } from "drizzle-orm"
-import { mfDeactivateSubscription } from "@/lib/mediaforge"
+import { syncSubscription } from "@/lib/billing"
 
+/**
+ * POST /api/stripe/cancel           cancel at the end of the paid period
+ * POST /api/stripe/cancel {resume}  undo that before the period ends
+ *
+ * Access is not switched off here: the user keeps what they paid for, and
+ * customer.subscription.deleted ends it when the period is over.
+ */
 export async function POST(req: NextRequest) {
   if (!stripe) {
     return NextResponse.json({ error: "Payments are not configured." }, { status: 503 })
@@ -17,8 +24,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "You must be signed in." }, { status: 401 })
   }
 
+  const body = (await req.json().catch(() => ({}))) as { resume?: unknown }
+  const resume = body.resume === true
+
   const [dbUser] = await db
-    .select()
+    .select({ stripeSubscriptionId: userTable.stripeSubscriptionId })
     .from(userTable)
     .where(eq(userTable.id, session.user.id))
     .limit(1)
@@ -28,24 +38,14 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    // Cancel at period end — user keeps access until the billing period expires.
-    await stripe.subscriptions.update(dbUser.stripeSubscriptionId, {
-      cancel_at_period_end: true,
+    const sub = await stripe.subscriptions.update(dbUser.stripeSubscriptionId, {
+      cancel_at_period_end: !resume,
     })
-
-    // Mark locally as pending cancellation (keep hasSubscription true until webhook fires)
-    await db
-      .update(userTable)
-      .set({ subscriptionPlan: dbUser.subscriptionPlan })
-      .where(eq(userTable.id, session.user.id))
-
-    // Best-effort: sync deactivation to MF server immediately
-    const mfLogin = dbUser.username ?? dbUser.email ?? ""
-    await mfDeactivateSubscription(mfLogin).catch(() => {})
-
-    return NextResponse.json({ ok: true })
+    await syncSubscription(sub.id)
+    const end = sub.items?.data?.[0]?.current_period_end
+    return NextResponse.json({ ok: true, cancelAtPeriodEnd: sub.cancel_at_period_end, periodEnd: end ?? null })
   } catch (err) {
     console.error("[cancel] Stripe error:", err instanceof Error ? err.message : String(err))
-    return NextResponse.json({ error: "Could not cancel subscription." }, { status: 500 })
+    return NextResponse.json({ error: "Could not update the subscription." }, { status: 500 })
   }
 }

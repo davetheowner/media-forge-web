@@ -10,6 +10,7 @@ import { getPlan } from "@/lib/plans"
 import { SignOutButton } from "@/components/sign-out-button"
 import { ProfileEditForm } from "@/components/profile-edit-form"
 import { CancelSubscription } from "@/components/cancel-subscription"
+import { stripe } from "@/lib/stripe"
 
 function initials(name: string) {
   return name
@@ -50,6 +51,16 @@ await db.update(userTable).set({ lastActiveAt: new Date() }).where(eq(userTable.
     role: "user",
     subscriptionPlan: "free",
     hasSubscription: false,
+  }
+
+  // A Stripe subscription set to cancel shows its end date and a Resume button.
+  let cancelsOn: string | null = null
+  if (stripe && dbUser?.stripeSubscriptionId) {
+    const sub = await stripe.subscriptions.retrieve(dbUser.stripeSubscriptionId).catch(() => null)
+    const end = sub?.items?.data?.[0]?.current_period_end
+    if (sub?.cancel_at_period_end && end) {
+      cancelsOn = new Date(end * 1000).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+    }
   }
 
   const isPrivileged =
@@ -147,7 +158,9 @@ await db.update(userTable).set({ lastActiveAt: new Date() }).where(eq(userTable.
         </Link>
       )}
     </p>
-    {u.hasSubscription && <CancelSubscription planName={planName} />}
+    {u.hasSubscription && dbUser?.stripeSubscriptionId && (
+      <CancelSubscription planName={planName} cancelsOn={cancelsOn} />
+    )}
   </div>
 </div>
           <div className="rounded-xl border border-line bg-surface p-5">
