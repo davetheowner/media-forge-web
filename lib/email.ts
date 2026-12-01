@@ -17,7 +17,12 @@ function createTransport() {
   })
 }
 
-const FROM = `Media Forge <${gmailUser ?? "contact@redforgeagency.com"}>`
+// Sent through the Google Workspace mailbox in GMAIL_USER (e.g. contact@redforgeagency.com).
+// MAIL_FROM may name another address of that mailbox (an alias such as
+// support@redforgeagency.com); Gmail replaces an address the mailbox doesn't own.
+const FROM_ADDRESS = process.env.MAIL_FROM || gmailUser || "contact@redforgeagency.com"
+const FROM = `Media Forge <${FROM_ADDRESS}>`
+const REPLY_TO = process.env.MAIL_REPLY_TO || "support@redforgeagency.com"
 
 /**
  * Better Auth builds callback URLs using its internal baseURL (which in preview
@@ -62,6 +67,7 @@ export async function sendPasswordResetEmail({
 
   await transport.sendMail({
     from: FROM,
+    replyTo: REPLY_TO,
     to,
     subject: "Reset your Media Forge password",
     html: `
@@ -98,6 +104,7 @@ export async function sendVerificationEmail({
 
   await transport.sendMail({
     from: FROM,
+    replyTo: REPLY_TO,
     to,
     subject: "Verify your Media Forge account",
     html: `
