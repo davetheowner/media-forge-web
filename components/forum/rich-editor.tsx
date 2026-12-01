@@ -48,6 +48,7 @@ function insertAtCaret(el: HTMLTextAreaElement, text: string): string {
 function renderPreview(md: string): string {
   return md
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;")
     // spoiler
     .replace(/\[spoiler\]([\s\S]*?)\[\/spoiler\]/g,
       '<details class="spoiler"><summary>Spoiler</summary><span>$1</span></details>')
@@ -70,9 +71,10 @@ function renderPreview(md: string): string {
     // unordered list items
     .replace(/^- (.+)$/gm, "<li>$1</li>")
     // image
-    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" class="preview-img" />')
+    // only http(s) and inline image data: no javascript: URLs, and quotes are escaped above
+    .replace(/!\[([^\]]*)\]\((https?:\/\/[^)\s]+|data:image\/(?:png|jpeg|gif|webp);base64,[A-Za-z0-9+\/=]+)\)/g, '<img src="$2" alt="$1" class="preview-img" />')
     // link
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
     // paragraph breaks
     .replace(/\n{2,}/g, "</p><p>")
     .replace(/\n/g, "<br/>")

@@ -66,8 +66,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
     try {
       if (isSignUp) {
         const cleanUsername = username.trim().replace(/^@/, "")
-        if (cleanUsername.length < 3) {
-          setError("Username must be at least 3 characters.")
+        if (!/^[A-Za-z0-9_]{3,20}$/.test(cleanUsername)) {
+          setError("Username must be 3-20 characters: letters, numbers and underscores.")
           return
         }
         
@@ -78,7 +78,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         }).then((r) => r.json())
         
         if (!check.available) {
-          setError("That username is already taken.")
+          setError(check.reason ?? "That username is already taken.")
           return
         }
 
@@ -100,32 +100,31 @@ export function AuthForm({ mode }: { mode: Mode }) {
           return
         }
 
-        // Sync the new user to the Media Forge desktop server (fire-and-forget).
-        // Failure here must NOT block the web sign-up — we just log it silently.
-        fetch("/api/register", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username: cleanUsername, email, password }),
-        }).catch(() => {})
+        // No separate desktop registration: the desktop server reads the same database.
 
         if (!data?.token) {
           setVerifySent(true)
           return
         }
       } else {
-        const res = await fetch("/api/auth-lookup", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ login }),
-        })
-        const lookup = await res.json()
-        if (!res.ok || !lookup.email) {
-          setError(lookup.error ?? "Invalid login or password.")
-          return
+        // Email: Better Auth directly. Username: /api/login resolves it on the server,
+        // so other users' emails are never exposed to the browser.
+        const trimmedLogin = login.trim()
+        let authError: { status?: number; message?: string } | null = null
+        if (trimmedLogin.includes("@")) {
+          const result = await (authClient.signIn as any).email({ email: trimmedLogin.toLowerCase(), password })
+          authError = result.error ?? null
+        } else {
+          const res = await fetch("/api/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ login: trimmedLogin, password }),
+          })
+          if (!res.ok) {
+            const payload = await res.json().catch(() => ({}))
+            authError = { status: res.status, message: payload.message }
+          }
         }
-
-        // Исправлено: Обход ошибки типов через as any
-        const { error: authError } = await (authClient.signIn as any).email({ email: lookup.email, password })
         if (authError) {
           if (authError.status === 403 || /verif/i.test(authError.message ?? "")) {
             setError("Please verify your email before signing in. Check your inbox.")

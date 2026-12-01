@@ -17,12 +17,6 @@ function adminHeaders(): HeadersInit {
 
 export type MfPlan = "free" | "lite" | "pro" | "max" | "unlimited"
 
-export interface MfRegisterResult {
-  ok: boolean
-  user_id?: number
-  error?: string
-}
-
 export interface MfActivateResult {
   ok: boolean
   message?: string
@@ -36,54 +30,26 @@ export interface MfDeactivateResult {
   error?: string
 }
 
-export interface MfUser {
-  id: number
-  username: string
-  email: string
-  plan: MfPlan
-  subscription_active: number
-  subscription_expires: string | null
-  created_at: string
-}
-
-export interface MfCheckResult {
-  ok: boolean
-  plan?: MfPlan
-  subscription_active?: boolean
-  subscription_expires?: string | null
-  error?: string
-}
-
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /**
- * Registers a user on the Media Forge desktop server.
- * Called right after Better Auth creates a new account.
- * Fails softly — a server outage must never break web sign-up.
+ * Signs a user out of every desktop app (e.g. after a password change on the site).
+ * Identified by account id: the site and the server share the user table.
  */
-export async function mfRegisterUser(payload: {
-  username: string
-  email: string
-  password: string
-}): Promise<MfRegisterResult> {
-  if (!mfEnabled) {
-    console.log("[v0] MF server not configured — skipping registration sync")
-    return { ok: false, error: "MF server not configured" }
-  }
+export async function mfRevokeSessions(userId: string): Promise<{ ok: boolean; error?: string }> {
+  if (!mfEnabled) return { ok: false, error: "MF server not configured" }
   try {
-    const res = await fetch(`${MF_SERVER}/auth/register`, {
+    const res = await fetch(`${MF_SERVER}/admin/revoke-sessions`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      headers: adminHeaders(),
+      body: JSON.stringify({ user_id: userId }),
       signal: AbortSignal.timeout(8000),
     })
-    const data = (await res.json()) as MfRegisterResult
-    if (!data.ok) {
-      console.log("[v0] MF register failed:", data.error)
-    }
+    const data = (await res.json()) as { ok: boolean; error?: string }
+    if (!data.ok) console.log("[mf] revoke-sessions failed:", data.error)
     return data
   } catch (err) {
-    console.log("[v0] MF register error:", err instanceof Error ? err.message : String(err))
+    console.log("[mf] revoke-sessions error:", err instanceof Error ? err.message : String(err))
     return { ok: false, error: "Server unavailable" }
   }
 }
@@ -171,39 +137,6 @@ export async function mfDeleteUser(username: string): Promise<{ ok: boolean; err
     return data
   } catch (err) {
     console.log("[v0] MF delete-user error:", err instanceof Error ? err.message : String(err))
-    return { ok: false, error: "Server unavailable" }
-  }
-}
-
-/**
- * Looks up a single user's subscription status on the MF server.
- * Identifies by email or username (the server's get_user_by_login accepts both).
- */
-export async function mfCheckSubscription(login: string): Promise<MfCheckResult> {
-  if (!mfEnabled) {
-    return { ok: false, error: "MF server not configured" }
-  }
-  try {
-    const res = await fetch(`${MF_SERVER}/admin/users`, {
-      headers: adminHeaders(),
-      signal: AbortSignal.timeout(8000),
-    })
-    const data = (await res.json()) as { ok: boolean; users?: MfUser[]; error?: string }
-    if (!data.ok || !data.users) {
-      return { ok: false, error: data.error ?? "Server error" }
-    }
-    const user = data.users.find((u) => u.email === login || u.username === login)
-    if (!user) {
-      return { ok: false, error: "User not found" }
-    }
-    return {
-      ok: true,
-      plan: user.plan,
-      subscription_active: !!user.subscription_active,
-      subscription_expires: user.subscription_expires,
-    }
-  } catch (err) {
-    console.log("[v0] MF check error:", err instanceof Error ? err.message : String(err))
     return { ok: false, error: "Server unavailable" }
   }
 }

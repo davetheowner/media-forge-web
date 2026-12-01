@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { rateLimit } from "@/lib/rate-limit"
 
 /**
+ * First, per-instance layer only. The real limits are shared in Postgres
+ * (lib/rate-limit-db.ts, Better Auth rateLimit in lib/auth.ts).
  * Auth endpoints that are expensive / sensitive to brute-force.
  * Better Auth mounts everything under /api/auth/[action].
  */
@@ -11,7 +13,7 @@ const RATE_LIMITED_PATHS: Record<string, { limit: number; windowMs: number }> = 
   "/api/auth/request-password-reset": { limit: 5, windowMs: 60_000 },  // 5 attempts / min
   "/api/auth/reset-password": { limit: 5, windowMs: 60_000 },           // 5 attempts / min
   "/api/auth/send-verification-email": { limit: 3, windowMs: 60_000 },  // 3 / min
-  "/api/register": { limit: 5, windowMs: 60_000 },                      // 5 sign-ups / min per IP
+  "/api/login": { limit: 10, windowMs: 60_000 },                         // username sign-in
   "/api/auth-lookup": { limit: 20, windowMs: 60_000 },                  // prevents username enumeration
 }
 
@@ -55,7 +57,7 @@ export const config = {
     "/api/auth/request-password-reset",
     "/api/auth/reset-password",
     "/api/auth/send-verification-email",
-    "/api/register",
+    "/api/login",
     "/api/auth-lookup",
   ],
 }

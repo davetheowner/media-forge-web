@@ -4,7 +4,8 @@ import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { user as userTable, account as accountTable } from "@/lib/db/schema"
 import { eq, and } from "drizzle-orm"
-import { syncToDesktop } from "@/lib/sync"
+import { mfRevokeSessions } from "@/lib/mediaforge"
+import { usernameError, usernameTaken } from "@/lib/username"
 
 
 export async function POST(req: NextRequest) {
@@ -20,7 +21,7 @@ export async function POST(req: NextRequest) {
   }
 
   const name = typeof body.name === "string" ? body.name.trim() : undefined
-  const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : undefined
+  const username = typeof body.username === "string" ? body.username.trim().replace(/^@/, "") : undefined
   const bio = typeof body.bio === "string" ? body.bio.trim() : undefined
   const image = typeof body.image === "string" ? body.image.trim() : undefined
   const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : undefined
@@ -30,23 +31,33 @@ export async function POST(req: NextRequest) {
   if (name !== undefined && (name.length < 2 || name.length > 60)) {
     return NextResponse.json({ error: "Name must be 2-60 characters." }, { status: 400 })
   }
-  if (username !== undefined && username.length > 0 && !/^[a-z0-9]{3,20}$/.test(username)) {
-    return NextResponse.json(
-      { error: "Username must be 3-20 lowercase letters and numbers." },
-      { status: 400 },
-    )
+  // Validate only a changed username, so an older one that predates the rules can be kept.
+  const [current] = await db
+    .select({ username: userTable.username })
+    .from(userTable)
+    .where(eq(userTable.id, session.user.id))
+    .limit(1)
+  const usernameChanged = username !== undefined && username.length > 0 && username !== current?.username
+  if (usernameChanged) {
+    const invalid = usernameError(username)
+    if (invalid) return NextResponse.json({ error: invalid }, { status: 400 })
   }
   if (bio !== undefined && bio.length > 280) {
     return NextResponse.json({ error: "Bio must be 280 characters or fewer." }, { status: 400 })
   }
-  if (image !== undefined && image.length > 0 && !/^https?:\/\/.+/.test(image)) {
-    return NextResponse.json({ error: "Avatar must be a valid URL." }, { status: 400 })
+  if (image !== undefined && image.length > 0 && !/^https:\/\/.+/.test(image)) {
+    return NextResponse.json({ error: "Avatar must be an https:// URL." }, { status: 400 })
   }
   if (newPassword !== undefined && newPassword.length < 8) {
     return NextResponse.json({ error: "New password must be at least 8 characters." }, { status: 400 })
   }
 
   try {
+    // Enforce unique username (case-insensitive, like the desktop server's lookup).
+    if (usernameChanged && (await usernameTaken(username, session.user.id))) {
+      return NextResponse.json({ error: "That username is already taken." }, { status: 409 })
+    }
+
     // Handle password change/set.
     if (newPassword) {
       // Detect whether this user already has a credential account.
@@ -87,18 +98,6 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Enforce unique username.
-    if (username) {
-      const [taken] = await db
-        .select({ id: userTable.id })
-        .from(userTable)
-        .where(eq(userTable.username, username))
-        .limit(1)
-      if (taken && taken.id !== session.user.id) {
-        return NextResponse.json({ error: "That username is already taken." }, { status: 409 })
-      }
-    }
-
     const updates: Record<string, unknown> = { updatedAt: new Date() }
     if (name !== undefined) updates.name = name
     if (username !== undefined) updates.username = username || null
@@ -109,15 +108,9 @@ export async function POST(req: NextRequest) {
       await db.update(userTable).set(updates).where(eq(userTable.id, session.user.id))
     }
 
-    // Sync credential/profile changes to the desktop PHP/MySQL backend.
-    await syncToDesktop({
-      old_email: session.user.email,
-      email: session.user.email,
-      name: name ?? undefined,
-      login: username ?? undefined,
-      username: username ?? undefined,
-      password: newPassword ?? undefined,
-    })
+    // The desktop server reads the same account table, so the new password already
+    // works there; just sign the user out of desktop apps that used the old one.
+    if (newPassword) await mfRevokeSessions(session.user.id)
 
     return NextResponse.json({ ok: true })
   } catch (err) {

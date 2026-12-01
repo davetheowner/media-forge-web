@@ -1,6 +1,10 @@
 import { betterAuth } from "better-auth"
+import { APIError } from "better-auth/api"
+import { sql } from "drizzle-orm"
 import { pool, db } from "@/lib/db"
 import { user as userTable } from "@/lib/db/schema"
+import { usernameError, usernameTaken } from "@/lib/username"
+import { betterAuthRateLimitStorage } from "@/lib/rate-limit-db"
 import { emailEnabled, sendVerificationEmail, sendPasswordResetEmail } from "@/lib/email"
 
 // Google OAuth's redirect URI must be a fixed value registered in the Google
@@ -36,13 +40,51 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        // Assign a sequential lead id to every new user for the CRM.
         before: async (userData) => {
-          const rows = await db.select({ leadId: userTable.leadId }).from(userTable)
-          const nextLeadId = rows.reduce((max, r) => Math.max(max, r.leadId ?? 0), 0) + 1
-          return { data: { ...userData, leadId: nextLeadId } }
+          // The sign-up API accepts `username` straight from the request body, so it
+          // is validated here, not only in the form. A free-form username (e.g. equal
+          // to someone's email) used to resolve to another account on the desktop server.
+          const raw = (userData as { username?: unknown }).username
+          let username: string | null = null
+          if (typeof raw === "string" && raw.trim()) {
+            username = raw.trim().replace(/^@/, "")
+            const error = usernameError(username)
+            if (error) throw new APIError("BAD_REQUEST", { message: error })
+            if (await usernameTaken(username)) {
+              throw new APIError("BAD_REQUEST", { message: "That username is already taken." })
+            }
+          }
+          // Sequential lead id for the CRM.
+          const [{ maxLeadId }] = await db
+            .select({ maxLeadId: sql<number>`coalesce(max(${userTable.leadId}), 0)` })
+            .from(userTable)
+          return { data: { ...userData, username, leadId: Number(maxLeadId) + 1 } }
         },
       },
+      update: {
+        // Usernames change only through our own validated routes (onboarding, profile,
+        // CRM), never through Better Auth's public update-user endpoint.
+        before: async (data) => {
+          const { username: _ignored, ...rest } = data as Record<string, unknown>
+          return { data: rest }
+        },
+      },
+    },
+  },
+  // Stored in Postgres so the limit holds across all serverless instances
+  // (Better Auth's default memory store counts per instance).
+  rateLimit: {
+    enabled: process.env.NODE_ENV === "production",
+    window: 60,
+    max: 100,
+    customStorage: betterAuthRateLimitStorage,
+    customRules: {
+      "/sign-in/email": { window: 60, max: 10 },
+      "/sign-up/email": { window: 60, max: 5 },
+      "/request-password-reset": { window: 60, max: 5 },
+      "/reset-password": { window: 60, max: 5 },
+      "/send-verification-email": { window: 60, max: 3 },
+      "/change-password": { window: 60, max: 5 },
     },
   },
   // Dynamic base URL: resolves per-request from the incoming host instead of

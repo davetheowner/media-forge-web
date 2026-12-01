@@ -10,7 +10,6 @@ export interface SyncPayload {
   old_email?: string
   email?: string
   login?: string
-  password?: string
   name?: string
   username?: string
   has_subscription?: boolean
@@ -36,24 +35,9 @@ export async function syncToDesktop(payload: SyncPayload): Promise<boolean> {
       "X-API-Key": SU_AUTH_API_KEY as string,
     }
 
+    // Passwords are never sent: the site and the server share the account table,
+    // and the old /admin/change-password sync overwrote Better Auth's hash with bcrypt.
     let success = true
-
-    // 1. Если передали пароль — меняем пароль на Media Forge Server и сбрасываем сессии клиентов
-    if (payload.password) {
-      const res = await fetch(`${SU_AUTH_URL}/admin/change-password`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          username: username,
-          new_password: payload.password,
-        }),
-        signal: AbortSignal.timeout(8000),
-      })
-      if (!res.ok) {
-        console.log("[v0] Password sync responded with status", res.status)
-        success = false
-      }
-    }
 
     // 2. Если менялась подписка — обновляем статус подписки на сервере
     if (payload.has_subscription !== undefined || payload.subscription_plan !== undefined) {

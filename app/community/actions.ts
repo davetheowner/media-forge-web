@@ -7,7 +7,8 @@ import { and, eq, sql } from "drizzle-orm"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { user as userTable, communityDiscussion, communityMessage, communityReaction } from "@/lib/db/schema"
-import { canManage, canModerate, canPostInCategory, categoryBySlug } from "@/lib/forum"
+import { isOwner } from "@/lib/admin"
+import { canManage, canModerate, canPostInCategory, categoryBySlug, REACTION_EMOJIS } from "@/lib/forum"
 
 interface Gate {
   userId: string
@@ -224,6 +225,8 @@ export async function editDiscussion(formData: FormData) {
 }
 
 export async function toggleReaction(targetType: "discussion" | "message", targetId: string, emoji: string) {
+  if (!(REACTION_EMOJIS as readonly string[]).includes(emoji)) return { error: "Unknown reaction." }
+  if (targetType !== "discussion" && targetType !== "message") return { error: "Invalid target." }
   const gate = await requireSubscriber()
   if ("error" in gate) return { error: gate.error }
 
@@ -242,6 +245,8 @@ export async function toggleReaction(targetType: "discussion" | "message", targe
 
   if (existing) {
     await db.delete(communityReaction).where(eq(communityReaction.id, existing.id))
+    // Take the point back, otherwise un-react / re-react farms reputation.
+    await grantAuthorReputation(targetType, targetId, gate.userId, -1)
   } else {
     await db.insert(communityReaction).values({
       id: randomUUID(),
@@ -291,13 +296,32 @@ export async function searchDiscussions(query: string) {
 }
 
 export async function setUserRole(targetId: string, role: string) {
-  // Role management for the forum is owner/admin only, mirrored in the CRM.
+  // Only the owner and admins change roles. Moderators used to be allowed too,
+  // which let a moderator make themselves (or anyone) an admin with CRM access.
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session?.user) return { error: "Not authorized." }
-  const [me] = await db.select({ role: userTable.role }).from(userTable).where(eq(userTable.id, session.user.id)).limit(1)
-  if (!me || !canManage(me.role)) return { error: "Not authorized." }
+  const [me] = await db
+    .select({ id: userTable.id, role: userTable.role, email: userTable.email })
+    .from(userTable)
+    .where(eq(userTable.id, session.user.id))
+    .limit(1)
+  if (!me) return { error: "Not authorized." }
+  const meIsOwner = isOwner(me)
+  if (!meIsOwner && me.role !== "admin") return { error: "Not authorized." }
+
   const allowed = ["user", "mentor", "moderator", "admin"]
   if (!allowed.includes(role)) return { error: "Invalid role." }
+
+  const [target] = await db
+    .select({ id: userTable.id, role: userTable.role, email: userTable.email })
+    .from(userTable)
+    .where(eq(userTable.id, targetId))
+    .limit(1)
+  if (!target) return { error: "User not found." }
+  if (isOwner(target)) return { error: "The owner's role cannot be changed." }
+  // Only the owner appoints or removes admins.
+  if (!meIsOwner && (role === "admin" || target.role === "admin")) return { error: "Only the owner can change admins." }
+
   await db.update(userTable).set({ role }).where(eq(userTable.id, targetId))
   revalidatePath("/admin")
   return { ok: true }

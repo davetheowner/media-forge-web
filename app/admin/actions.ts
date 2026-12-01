@@ -6,7 +6,8 @@ import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { account as accountTable, user as userTable } from "@/lib/db/schema"
 import { getAdminUser, isOwner, OWNER_EMAIL } from "@/lib/admin"
-import { mfActivateSubscription, mfDeactivateSubscription, mfDeleteUser, type MfPlan } from "@/lib/mediaforge"
+import { mfActivateSubscription, mfDeactivateSubscription, mfDeleteUser, mfRevokeSessions, type MfPlan } from "@/lib/mediaforge"
+import { usernameError, usernameTaken } from "@/lib/username"
 import { syncToDesktop } from "@/lib/sync"
 
 export interface UpdateUserInput {
@@ -48,13 +49,11 @@ export async function updateUser(input: UpdateUserInput): Promise<ActionResult> 
     if (clash) return { ok: false, error: "That email is already in use." }
   }
 
-  if (username) {
-    const [clash] = await db
-      .select({ id: userTable.id })
-      .from(userTable)
-      .where(and(eq(userTable.username, username), ne(userTable.id, input.id)))
-      .limit(1)
-    if (clash) return { ok: false, error: "That username is already taken." }
+  if (username && username !== target.username) {
+    // Same rules as sign-up, except reserved names, which staff may hand out.
+    const invalid = usernameError(username)
+    if (invalid && invalid !== "That username is reserved.") return { ok: false, error: invalid }
+    if (await usernameTaken(username, input.id)) return { ok: false, error: "That username is already taken." }
   }
 
   // Resolve the role: never downgrade an owner, and only accept known roles.
@@ -96,6 +95,8 @@ export async function updateUser(input: UpdateUserInput): Promise<ActionResult> 
         .update(accountTable)
         .set({ password: hash, updatedAt: new Date() })
         .where(and(eq(accountTable.userId, input.id), eq(accountTable.providerId, "credential")))
+      // Same table on the desktop server: sign the user out of desktop apps there.
+      await mfRevokeSessions(input.id)
     }
 
     // Sync subscription state to the MF desktop server whenever the plan changed.
@@ -115,7 +116,6 @@ export async function updateUser(input: UpdateUserInput): Promise<ActionResult> 
       name: name && name.length > 0 ? name : target.name,
       username: username ?? undefined,
       login: username ?? undefined,
-      password: input.newPassword && input.newPassword.length >= 8 ? input.newPassword : undefined,
       has_subscription: newHasSub,
       subscription_plan: newPlan,
     })
