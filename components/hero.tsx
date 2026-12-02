@@ -1,7 +1,8 @@
-import { ArrowRight, Globe, Wand2, Download, CalendarClock, Fingerprint, Video, Calendar, Upload, LayoutDashboard, Users } from "lucide-react"
+import { ArrowRight, Globe, Wand2, Download, CalendarClock, Fingerprint, Video, Calendar, Upload, LayoutDashboard, Users, User } from "lucide-react"
 import type { ComponentType } from "react"
 import { HeroGlobeLazy, HeroLiquidLazy } from "@/components/hero-visuals"
 import { HeroBadge } from "@/components/hero-badge"
+import type { Seats } from "@/lib/seats"
 
 
 function TikTokIcon({ className }: { className?: string }) {
@@ -40,7 +41,7 @@ const ACCOUNTS: {
   { handle: "TechDaily Shorts", platform: "YouTube",   status: "queued", Icon: YouTubeIcon   },
 ]
 
-export function Hero() {
+export function Hero({ seats }: { seats: Seats }) {
   return (
     <section id="top" className="relative isolate overflow-hidden bg-black pt-24 pb-20 md:pt-32 lg:flex lg:min-h-svh lg:items-center lg:pt-20 lg:pb-12">
       {/* Background: the RedForge liquid film, in near-black tones */}
@@ -93,6 +94,15 @@ export function Hero() {
               See how it works
               <ArrowRight className="size-4" />
             </a>
+            <p
+              className="flex items-center justify-center gap-2 py-3.5 font-mono text-sm tabular-nums text-ink-secondary sm:pl-2"
+              aria-label={`${seats.taken} of ${seats.limit} seats taken`}
+              title="Paid seats taken"
+            >
+              <User className="size-4" aria-hidden />
+              <span className="text-ink-emphasis">{seats.taken}</span>
+              <span>/ {seats.limit}</span>
+            </p>
           </div>
         </div>
       </div>

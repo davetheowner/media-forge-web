@@ -10,13 +10,21 @@ import { Testimonials } from '@/components/testimonials'
 import { Pricing } from '@/components/pricing'
 import { Faq } from '@/components/faq'
 import { SiteFooter } from '@/components/site-footer'
+import { getSeats, RESERVED_SEATS, SEAT_LIMIT } from '@/lib/seats'
 
-export default function Page() {
+// The seat counter in the hero is refreshed every 5 minutes.
+export const revalidate = 300
+
+export default async function Page() {
+  const seats = await getSeats().catch((err) => {
+    console.error("[seats] count failed:", err instanceof Error ? err.message : String(err))
+    return { taken: RESERVED_SEATS, limit: SEAT_LIMIT, left: SEAT_LIMIT - RESERVED_SEATS }
+  })
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
       <main>
-        <Hero />
+        <Hero seats={seats} />
         <ShowcaseCarousel />
         <Features />
         <ModelHub />

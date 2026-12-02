@@ -6,6 +6,7 @@ import { polar, productIdFor, siteOrigin } from "@/lib/polar"
 import { getPlan } from "@/lib/plans"
 import { db } from "@/lib/db"
 import { user as userTable } from "@/lib/db/schema"
+import { getSeats } from "@/lib/seats"
 
 /** POST /api/billing/checkout {planId} -> {url} of a Polar checkout for the signed-in user. */
 export async function POST(req: NextRequest) {
@@ -45,6 +46,15 @@ export async function POST(req: NextRequest) {
           { status: 409 },
         )
       }
+    }
+
+    // Paid seats are limited (lib/seats.ts); keys handed out hold theirs.
+    const seats = await getSeats()
+    if (seats.left <= 0) {
+      return NextResponse.json(
+        { error: `All ${seats.limit} seats are taken right now.` },
+        { status: 409 },
+      )
     }
 
     const origin = siteOrigin(new URL(req.url).origin)
