@@ -74,6 +74,12 @@ await db.update(userTable).set({ lastActiveAt: new Date() }).where(eq(userTable.
     ? new Date(u.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
     : "—"
 
+  // Access-key plans run out on a date (Polar plans show theirs under Manage billing).
+  const keyPlanEnds =
+    u.hasSubscription && dbUser?.planExpiresAt && !dbUser.polarSubscriptionId
+      ? new Date(dbUser.planExpiresAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+      : null
+
   const plan = getPlan(u.subscriptionPlan)
   const planName = plan?.name ?? "Free"
   const hasAccess = Boolean(u.hasSubscription)
@@ -156,10 +162,16 @@ await db.update(userTable).set({ lastActiveAt: new Date() }).where(eq(userTable.
   <div className="mt-2 flex items-center justify-between">
     <p className="font-mono text-sm text-ink-emphasis">
       {planName}
+      {keyPlanEnds && <span className="ml-2 text-ink-muted">until {keyPlanEnds}</span>}
       {!u.hasSubscription && (
-        <Link href="/#pricing" className="ml-2 text-brand hover:underline">
-          Upgrade
-        </Link>
+        <>
+          <Link href="/#pricing" className="ml-2 text-brand hover:underline">
+            Upgrade
+          </Link>
+          <Link href="/redeem" className="ml-3 text-ink-secondary hover:text-ink-emphasis hover:underline">
+            Redeem a key
+          </Link>
+        </>
       )}
     </p>
     {u.hasSubscription && dbUser?.polarSubscriptionId && (

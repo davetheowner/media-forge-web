@@ -33,7 +33,10 @@ function GoogleIcon() {
 export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const redirectTo = searchParams.get("redirect") || "/profile"
+  // Only same-site paths: the value comes from the URL.
+  const rawRedirect = searchParams.get("redirect")
+  const hasRedirect = Boolean(rawRedirect && rawRedirect.startsWith("/") && !rawRedirect.startsWith("//"))
+  const redirectTo = hasRedirect ? (rawRedirect as string) : "/profile"
   const isSignUp = mode === "sign-up"
 
   const [name, setName] = useState("")
@@ -88,7 +91,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
           password,
           name,
           username: cleanUsername,
-          callbackURL: "/verify-email?status=success",
+          // The verification link signs the user in; land them where they were headed.
+          callbackURL: hasRedirect ? redirectTo : "/verify-email?status=success",
         })
         
         if (authError) {
@@ -357,7 +361,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
         <p className="mt-6 text-center font-mono text-sm text-ink-secondary">
           {isSignUp ? "Already have an account? " : "Don't have an account? "}
-          <Link href={isSignUp ? "/sign-in" : "/sign-up"} className="text-brand hover:underline">
+          <Link
+            href={`${isSignUp ? "/sign-in" : "/sign-up"}${hasRedirect ? `?redirect=${encodeURIComponent(redirectTo)}` : ""}`}
+            className="text-brand hover:underline"
+          >
             {isSignUp ? "Sign in" : "Sign up"}
           </Link>
         </p>

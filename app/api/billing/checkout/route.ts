@@ -1,12 +1,13 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { headers } from "next/headers"
-import { eq } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import { auth } from "@/lib/auth"
 import { polar, productIdFor, siteOrigin } from "@/lib/polar"
 import { getPlan } from "@/lib/plans"
 import { db } from "@/lib/db"
 import { user as userTable } from "@/lib/db/schema"
 import { getSeats } from "@/lib/seats"
+import { activeSubscription } from "@/lib/access-keys"
 
 /** POST /api/billing/checkout {planId} -> {url} of a Polar checkout for the signed-in user. */
 export async function POST(req: NextRequest) {
@@ -27,7 +28,10 @@ export async function POST(req: NextRequest) {
   }
 
   const [dbUser] = await db
-    .select({ polarSubscriptionId: userTable.polarSubscriptionId })
+    .select({
+      polarSubscriptionId: userTable.polarSubscriptionId,
+      holdsSeat: sql<boolean>`${activeSubscription}`,
+    })
     .from(userTable)
     .where(eq(userTable.id, session.user.id))
     .limit(1)
@@ -48,9 +52,10 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Paid seats are limited (lib/seats.ts); keys handed out hold theirs.
+    // Paid seats are limited (lib/seats.ts); unredeemed keys hold theirs. An account
+    // that already holds a seat (an access key plan) can still move to a paid plan.
     const seats = await getSeats()
-    if (seats.left <= 0) {
+    if (seats.left <= 0 && !dbUser?.holdsSeat) {
       return NextResponse.json(
         { error: `All ${seats.limit} seats are taken right now.` },
         { status: 409 },

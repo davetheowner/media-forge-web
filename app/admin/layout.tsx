@@ -18,12 +18,18 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <BrandMark size={28} />
               <span className="font-display text-lg font-semibold tracking-tight text-ink-emphasis">CRM</span>
             </Link>
-            <nav className="hidden sm:flex">
+            <nav className="hidden gap-6 sm:flex">
               <Link
                 href="/admin"
                 className="font-mono text-sm text-ink-primary transition-colors hover:text-ink-emphasis"
               >
                 Dashboard
+              </Link>
+              <Link
+                href="/admin/keys"
+                className="font-mono text-sm text-ink-primary transition-colors hover:text-ink-emphasis"
+              >
+                Access keys
               </Link>
             </nav>
           </div>

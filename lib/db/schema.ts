@@ -121,3 +121,22 @@ export const communityReaction = pgTable("community_reaction", {
     .$defaultFn(() => new Date())
     .notNull(),
 })
+
+// Access keys handed out by staff. Each one holds a paid seat until it is
+// redeemed (then the account itself holds it) or revoked. See lib/access-keys.ts.
+export const accessKey = pgTable("access_key", {
+  id: text("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  // "lite" | "pro" | "max"
+  plan: text("plan").notNull(),
+  // Subscription length once redeemed; 0 = no expiry.
+  months: integer("months").notNull(),
+  note: text("note"),
+  createdBy: text("createdBy").references(() => user.id, { onDelete: "set null" }),
+  createdAt: timestamp("createdAt")
+    .$defaultFn(() => new Date())
+    .notNull(),
+  redeemedBy: text("redeemedBy").references(() => user.id, { onDelete: "set null" }),
+  redeemedAt: timestamp("redeemedAt"),
+  revokedAt: timestamp("revokedAt"),
+})

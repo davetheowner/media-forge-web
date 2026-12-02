@@ -41,7 +41,7 @@ const ACCOUNTS: {
   { handle: "TechDaily Shorts", platform: "YouTube",   status: "queued", Icon: YouTubeIcon   },
 ]
 
-export function Hero({ seats }: { seats: Seats }) {
+export function Hero({ seats }: { seats: Seats | null }) {
   return (
     <section id="top" className="relative isolate overflow-hidden bg-black pt-24 pb-20 md:pt-32 lg:flex lg:min-h-svh lg:items-center lg:pt-20 lg:pb-12">
       {/* Background: the RedForge liquid film, in near-black tones */}
@@ -94,6 +94,7 @@ export function Hero({ seats }: { seats: Seats }) {
               See how it works
               <ArrowRight className="size-4" />
             </a>
+            {seats && (
             <p
               className="flex items-center justify-center gap-2 py-3.5 font-mono text-sm tabular-nums text-ink-secondary sm:pl-2"
               aria-label={`${seats.taken} of ${seats.limit} seats taken`}
@@ -103,6 +104,7 @@ export function Hero({ seats }: { seats: Seats }) {
               <span className="text-ink-emphasis">{seats.taken}</span>
               <span>/ {seats.limit}</span>
             </p>
+            )}
           </div>
         </div>
       </div>
