@@ -50,15 +50,15 @@ export const metadata: Metadata = {
     locale: 'en_US',
     url: '/',
     siteName: 'Media Forge',
-    title: 'Media Forge — Multi-Account Social Distribution',
+    title: 'Media Forge — Post to every account from one click',
     description:
-      'Publish to hundreds of social accounts at once. Isolated browser profiles per account, proxy support, and bulk scheduling keep every account independently managed.',
+      'Upload a video once and publish it to all your TikTok, YouTube Shorts and Instagram Reels accounts. Every account runs in its own isolated browser and proxy.',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-cover.png',
         width: 1200,
         height: 630,
-        alt: 'Media Forge — Multi-Account Social Distribution',
+        alt: 'Media Forge: post to every account, from one click',
         type: 'image/png',
       },
     ],
@@ -67,10 +67,10 @@ export const metadata: Metadata = {
   // Twitter / X Card
   twitter: {
     card: 'summary_large_image',
-    title: 'Media Forge — Multi-Account Social Distribution',
+    title: 'Media Forge — Post to every account from one click',
     description:
-      'Publish to hundreds of social accounts at once. Isolated browser profiles per account, proxy support, and bulk scheduling.',
-    images: ['/og-image.png'],
+      'Upload a video once and publish it to all your TikTok, YouTube Shorts and Instagram Reels accounts. Every account runs in its own isolated browser and proxy.',
+    images: ['/og-cover.png'],
   },
 
   // Favicon / Icons (served from /app/favicon.ico via Next.js convention)
@@ -121,7 +121,7 @@ export const metadata: Metadata = {
         'Multi-account social media distribution software with isolated browser profiles, per-account proxy support, and bulk scheduling.',
       url: APP_URL,
       logo: `${APP_URL}/logo.png`,
-      image: `${APP_URL}/og-image.png`,
+      image: `${APP_URL}/og-cover.png`,
       offers: {
         '@type': 'AggregateOffer',
         priceCurrency: 'USD',
